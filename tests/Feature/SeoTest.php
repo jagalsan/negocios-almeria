@@ -41,7 +41,7 @@ it('desindexa los filtros de municipio y redirige los de especialidad', function
 
     $this->get($url)->assertOk()
         ->assertSee('Empresas digitales en Roquetas de Mar</h1>', false)
-        ->assertSee('<link rel="canonical" href="'.e($url).'">', false)
+        ->assertDontSee('rel="canonical"', false)
         ->assertSee('content="noindex,follow"', false);
     $this->get(route('companies.index', ['categoria' => 'agencias-seo']))->assertRedirect(route('categories.show', 'agencias-seo'));
     $this->get(route('companies.index', ['categoria' => 'agencias-seo', 'municipio' => 'roquetas-de-mar']))->assertOk()->assertSee('content="noindex,follow"', false);
@@ -56,4 +56,15 @@ it('publica un único grafo JSON-LD válido en la portada', function () {
 
 it('redirige con 301 el ranking retirado de SEO en Roquetas al provincial', function () {
     $this->get('/mejores/agencias-seo-roquetas-de-mar')->assertStatus(301)->assertRedirect('/mejores/agencias-seo');
+});
+
+it('no pone canonical en páginas noindex ni enlaza el login con redirect desde las fichas', function () {
+    $company = seoCompany();
+
+    $this->get(route('login.spanish', ['redirect' => route('account.claims.create', $company->slug)]))->assertOk()
+        ->assertSee('content="noindex', false)
+        ->assertDontSee('rel="canonical"', false);
+    $this->get(route('companies.show', $company->slug))->assertOk()
+        ->assertSee('href="'.route('account.claims.create', $company->slug).'" rel="nofollow"', false)
+        ->assertDontSee('acceder?redirect', false);
 });

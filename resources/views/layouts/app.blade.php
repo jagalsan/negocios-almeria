@@ -12,7 +12,7 @@
     <title>{{ $title }}</title>
     <meta name="description" content="{{ $description }}">
     <meta name="robots" content="{{ $robots ?? \App\Support\Seo::ROBOTS }}">
-    <link rel="canonical" href="{{ $canonical }}">
+    @unless(str_contains($robots ?? '', 'noindex'))<link rel="canonical" href="{{ $canonical }}">@endunless
     <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
     <link rel="alternate" type="text/plain" href="{{ route('llms') }}" title="LLMs">
     <meta property="og:locale" content="es_ES"><meta property="og:site_name" content="Negocios Almería"><meta property="og:type" content="website">

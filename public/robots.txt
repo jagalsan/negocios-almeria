@@ -14,11 +14,11 @@ User-agent: Applebot
 User-agent: Applebot-Extended
 User-agent: CCBot
 Allow: /
-Disallow: /admin/
-Disallow: /mi-cuenta/
-Disallow: /acceder/
-Disallow: /registro/
-Disallow: /buscar/
-Disallow: /api/
+Disallow: /admin
+Disallow: /mi-cuenta
+Disallow: /acceder
+Disallow: /registro
+Disallow: /buscar
+Disallow: /api
 
 Sitemap: https://negociosalmeria.com/sitemap.xml
