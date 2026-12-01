@@ -5,11 +5,13 @@ namespace App\Http\Controllers;
 use App\Actions\BuildLlmsTxt;
 use App\Data\CompanyPresenter;
 use App\Data\RankingPresenter;
+use App\Enums\CompanyStatus;
 use App\Models\Category;
 use App\Models\Company;
 use App\Models\Municipality;
 use App\Models\Page;
 use App\Models\Ranking;
+use App\Support\MunicipalityPages;
 use App\Support\RankingPositions;
 use Illuminate\Http\Request;
 
@@ -25,6 +27,7 @@ class DirectoryController extends Controller
                 'municipalities' => Municipality::whereHas('companies', fn ($query) => $query->published())->count(),
             ],
             'municipalities' => Municipality::withCount(['companies' => fn ($query) => $query->published()])->orderByDesc('companies_count')->take(7)->get(),
+            'municipalityPages' => MunicipalityPages::eligible()->pluck('slug'),
         ]);
     }
 
@@ -44,6 +47,10 @@ class DirectoryController extends Controller
     {
         if ($request->filled('categoria') && ! $request->filled('municipio') && Category::where('is_published', true)->where('slug', $request->string('categoria')->toString())->exists()) {
             return redirect()->route('categories.show', $request->string('categoria')->toString(), 301);
+        }
+
+        if ($request->filled('municipio') && ! $request->filled('categoria') && MunicipalityPages::has($request->string('municipio')->toString())) {
+            return redirect()->route('municipalities.show', $request->string('municipio')->toString(), 301);
         }
 
         $query = Company::published()->with(['municipality', 'categories'])->orderBy('name');
@@ -87,9 +94,37 @@ class DirectoryController extends Controller
         ]);
     }
 
+    public function municipality(string $slug)
+    {
+        $municipality = MunicipalityPages::eligible()->firstWhere('slug', $slug);
+        abort_unless($municipality, 404);
+        $companies = Company::published()->where('municipality_id', $municipality->id)->with(['categories' => fn ($query) => $query->where('is_published', true)])->orderBy('name')->get();
+        $groups = $companies->groupBy(fn ($company) => ($company->categories->first(fn ($category) => $category->pivot->is_primary) ?? $company->categories->first())?->id ?? 0)
+            ->sortByDesc(fn ($group) => $group->count());
+
+        return view('pages.municipality', [
+            'municipality' => $municipality,
+            'companies' => $companies,
+            'groups' => $groups,
+            'categories' => Category::whereIn('id', $groups->keys())->get()->keyBy('id'),
+            'localRankings' => Ranking::published()->where('municipality_id', $municipality->id)->with('category')->get()->keyBy('category_id'),
+            'others' => MunicipalityPages::eligible()->where('id', '!=', $municipality->id)->values(),
+        ]);
+    }
+
     public function company(string $slug)
     {
-        $company = Company::published()->where('slug', $slug)->firstOrFail();
+        $company = Company::published()->where('slug', $slug)->first();
+
+        if (! $company) {
+            $retired = Company::where('slug', $slug)->whereNotNull('published_at')
+                ->whereIn('status', [CompanyStatus::Draft->value, CompanyStatus::Archived->value, CompanyStatus::Rejected->value])
+                ->with('categories')->firstOrFail();
+            $category = $retired->categories->sortByDesc(fn ($category) => (int) $category->pivot->is_primary)
+                ->first(fn ($category) => $category->is_published && $category->companies()->published()->exists());
+
+            return redirect($category ? route('categories.show', $category->slug) : route('companies.index'), 301);
+        }
 
         return view('pages.company', ['company' => CompanyPresenter::make($company)]);
     }
@@ -120,6 +155,7 @@ class DirectoryController extends Controller
             'lastModified' => Company::published()->max('updated_at'),
             'rankingsModified' => Ranking::published()->max('updated_at'),
             'pages' => Page::where('status', 'published')->get(['slug', 'updated_at']),
+            'municipalities' => MunicipalityPages::eligible()->each(fn ($municipality) => $municipality->last_update = Company::published()->where('municipality_id', $municipality->id)->max('updated_at')),
         ])->header('Content-Type', 'application/xml; charset=UTF-8');
     }
 

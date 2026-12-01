@@ -9,6 +9,9 @@
     @foreach($categories as $category)
     <url><loc>{{ route('categories.show', $category->slug) }}</loc><lastmod>{{ \Illuminate\Support\Carbon::parse($category->last_update)->toAtomString() }}</lastmod></url>
     @endforeach
+    @foreach($municipalities as $municipality)
+    <url><loc>{{ route('municipalities.show', $municipality->slug) }}</loc><lastmod>{{ \Illuminate\Support\Carbon::parse($municipality->last_update)->toAtomString() }}</lastmod></url>
+    @endforeach
     @foreach($companies as $company)
     <url><loc>{{ route('companies.show', $company->slug) }}</loc><lastmod>{{ $company->updated_at->toAtomString() }}</lastmod></url>
     @endforeach

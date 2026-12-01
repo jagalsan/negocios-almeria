@@ -40,14 +40,17 @@ class RankingPresenter
             'summary' => self::summary($ranking, $entries, $heading),
             'introHtml' => $ranking->intro,
             'criteria' => $ranking->criteria ?? [],
-            'author' => ['name' => $ranking->author->name],
+            'author' => config('legal.founder_name')
+                ? ['name' => config('legal.founder_name'), 'url' => route('pages.sobre-negocios-almeria'), 'schema' => ['@id' => route('home').'#founder']]
+                : ['name' => $ranking->author->name, 'url' => null, 'schema' => ['@id' => route('home').'#organization']],
+            'editorLinked' => $entries->values()->filter(fn ($entry) => in_array($entry->company->slug, config('legal.editor_companies', []), true))->map(fn ($entry) => $entry->company->name)->values()->all(),
             'publishedAt' => $ranking->published_at?->toDateString(),
             'reviewedAt' => $ranking->reviewed_at?->toDateString(),
             'sponsored' => $ranking->sponsorships->filter(fn ($sponsorship) => $sponsorship->isActive() && $sponsorship->company->status === CompanyStatus::Published && filled($sponsorship->company->website_url))->map(fn ($sponsorship) => ['slot' => $sponsorship->slot, 'rel' => 'sponsored noopener', 'company' => CompanyPresenter::make($sponsorship->company)])->values()->all(),
             'entries' => $entries->map(function ($entry) use ($ranking) {
                 $position = RankingPositions::forCompany($ranking, $entry->company);
 
-                return [...$position, 'reason' => $entry->reason, 'rel' => 'noopener', 'company' => CompanyPresenter::make($entry->company)];
+                return [...$position, 'reason' => $entry->reason, 'rel' => 'noopener', 'editorLinked' => in_array($entry->company->slug, config('legal.editor_companies', []), true), 'company' => CompanyPresenter::make($entry->company)];
             })->all(),
             'faq' => $ranking->faq ?? [],
             'closingText' => $ranking->closing_text,

@@ -6,6 +6,7 @@ use App\Models\Category;
 use App\Models\Company;
 use App\Models\Municipality;
 use App\Models\Ranking;
+use App\Support\MunicipalityPages;
 use App\Support\RankingPositions;
 
 class BuildLlmsTxt
@@ -71,8 +72,12 @@ class BuildLlmsTxt
         $lines[] = '## Empresas por municipio';
         $lines[] = '';
 
+        $pages = MunicipalityPages::eligible()->pluck('slug');
+
         foreach ($municipalities as $municipality) {
-            $lines[] = "- {$municipality->name}: {$municipality->companies_count} empresas.";
+            $lines[] = $pages->contains($municipality->slug)
+                ? "- [Empresas digitales en {$municipality->name}](".route('municipalities.show', $municipality->slug)."): {$municipality->companies_count} empresas."
+                : "- {$municipality->name}: {$municipality->companies_count} empresas.";
         }
 
         return implode("\n", $lines)."\n";

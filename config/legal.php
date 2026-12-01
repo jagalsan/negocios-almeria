@@ -10,4 +10,5 @@ return [
     'jurisdiction' => env('LEGAL_JURISDICTION', 'Almería'),
     'founder_name' => env('LEGAL_FOUNDER_NAME'),
     'founder_url' => env('LEGAL_FOUNDER_URL'),
+    'editor_companies' => array_filter(explode(',', env('LEGAL_EDITOR_COMPANIES', 'la-cochera-studio'))),
 ];

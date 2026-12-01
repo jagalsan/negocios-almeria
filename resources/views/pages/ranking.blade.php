@@ -3,7 +3,7 @@ $title = $ranking['seo']['title'];
 $description = $ranking['seo']['description'];
 $canonical = $ranking['seo']['canonical'];
 $schema = [
-    \App\Support\Seo::webPage('CollectionPage', $canonical, $title, $description, ['breadcrumb' => ['@id' => $canonical.'#breadcrumb'], 'mainEntity' => ['@id' => $canonical.'#list'], 'datePublished' => $ranking['publishedAt'], 'dateModified' => $ranking['reviewedAt'], 'publisher' => ['@id' => route('home').'#organization'], 'author' => ['@id' => route('home').'#organization'], 'about' => ['@type' => 'Thing', 'name' => $ranking['category']['namePlural'].' en Almería'], 'spatialCoverage' => ['@type' => 'AdministrativeArea', 'name' => $ranking['municipality'] ? $ranking['municipality'].' (Almería)' : 'Provincia de Almería'], 'abstract' => $ranking['summary']]),
+    \App\Support\Seo::webPage('CollectionPage', $canonical, $title, $description, ['breadcrumb' => ['@id' => $canonical.'#breadcrumb'], 'mainEntity' => ['@id' => $canonical.'#list'], 'datePublished' => $ranking['publishedAt'], 'dateModified' => $ranking['reviewedAt'], 'publisher' => ['@id' => route('home').'#organization'], 'author' => $ranking['author']['schema'], 'about' => ['@type' => 'Thing', 'name' => $ranking['category']['namePlural'].' en Almería'], 'spatialCoverage' => ['@type' => 'AdministrativeArea', 'name' => $ranking['municipality'] ? $ranking['municipality'].' (Almería)' : 'Provincia de Almería'], 'abstract' => $ranking['summary']]),
     ['@type' => 'ItemList', '@id' => $canonical.'#list', 'name' => $ranking['h1'], 'numberOfItems' => count($ranking['entries']), 'itemListOrder' => 'https://schema.org/ItemListOrderAscending', 'itemListElement' => collect($ranking['entries'])->map(fn ($entry) => ['@type' => 'ListItem', 'position' => $entry['position'], 'name' => $entry['company']['name'], 'url' => $entry['company']['url'], 'description' => $entry['reason']])->values()->all()],
     $ranking['faq'] ? ['@type' => 'FAQPage', '@id' => $canonical.'#faq', 'mainEntity' => collect($ranking['faq'])->map(fn ($faq) => ['@type' => 'Question', 'name' => $faq['q'], 'acceptedAnswer' => ['@type' => 'Answer', 'text' => $faq['a']]])->values()->all()] : null,
     \App\Support\Seo::breadcrumbs($canonical, [['Rankings', route('rankings.index')], [$ranking['category']['namePlural'].($ranking['municipality'] ? ' en '.$ranking['municipality'] : ''), null]]),
@@ -12,7 +12,10 @@ $schema = [
 @extends('layouts.app')
 @section('content')
 <div class="container breadcrumbs"><ol><li><a href="{{ route('home') }}">Inicio</a></li><li><a href="{{ route('rankings.index') }}">Rankings</a></li><li>{{ $ranking['category']['namePlural'] }}@if($ranking['municipality']) en {{ $ranking['municipality'] }}@endif</li></ol></div>
-<header class="page-heading"><div class="container heading-grid"><div><h1 class="h1 h1-ranking">{{ $ranking['h1'] }}</h1><div class="direct-answer">{{ $ranking['answer'] }}</div>@if($ranking['summary'])<p class="muted">{{ $ranking['summary'] }}</p>@endif</div><div class="heading-meta">Revisado el {{ \Carbon\Carbon::parse($ranking['reviewedAt'])->translatedFormat('j \d\e F \d\e Y') }}<br>Por {{ $ranking['author']['name'] }}<br>{{ count($ranking['entries']) }} empresas</div></div></header>
+<header class="page-heading"><div class="container heading-grid"><div><h1 class="h1 h1-ranking">{{ $ranking['h1'] }}</h1><div class="direct-answer">{{ $ranking['answer'] }}</div>@if($ranking['summary'])<p class="muted">{{ $ranking['summary'] }}</p>@endif</div><div class="heading-meta">Revisado el {{ \Carbon\Carbon::parse($ranking['reviewedAt'])->translatedFormat('j \d\e F \d\e Y') }}<br>Por @if($ranking['author']['url'])<a href="{{ $ranking['author']['url'] }}">{{ $ranking['author']['name'] }}</a>@else{{ $ranking['author']['name'] }}@endif<br>{{ count($ranking['entries']) }} empresas</div></div></header>
+@if($ranking['editorLinked'])
+<div class="container"><p class="alert">Transparencia: {{ implode(' y ', $ranking['editorLinked']) }} {{ count($ranking['editorLinked']) > 1 ? 'están vinculadas' : 'está vinculada' }} al editor de Negocios Almería. Consulta <a href="{{ route('pages.como-elaboramos-los-rankings') }}">cómo elaboramos los rankings</a> y <a href="{{ route('pages.sobre-negocios-almeria') }}">quién está detrás</a>.</p></div>
+@endif
 <div class="container">
 @if(count($ranking['sponsored']))
 <section class="sponsored">
@@ -40,6 +43,7 @@ $schema = [
             <div class="ranking-content">
                 <h3><a href="{{ $entry['company']['url'] }}">{{ $entry['company']['name'] }}</a></h3>
                 <p class="ranking-facts">
+                    @if($entry['editorLinked'])<span class="badge">Vinculada al editor</span> @endif
                     {{ $entry['company']['municipality'] }}
                     @if($entry['company']['foundedYear'])
                         · Desde {{ $entry['company']['foundedYear'] }}

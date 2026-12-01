@@ -12,3 +12,9 @@
 - SEO: cada página publica un único grafo JSON-LD (Organization + WebSite + nodos propios) generado con `App\Support\Seo`. Si una ficha o ranking no tiene `seo_title`/`seo_description`, se generan a partir de sus datos reales (categoría principal, municipio, servicios, nº de empresas) con títulos ≤ 60 y descripciones ≤ 155 caracteres. No se añade `Review` ni `AggregateRating`.
 - Las URL canónicas van sin barra final porque el servidor redirige con 301 las URL con barra a su versión sin barra.
 - `/empresas?municipio=…` es indexable y entra en el sitemap como página de municipio; los filtros por especialidad son `noindex,follow` porque ya existe el ranking de cada especialidad.
+
+## 2026-12-01
+
+- `/empresas?municipio=…` es `noindex,follow` y está fuera del sitemap. Los municipios con 10 o más empresas publicadas tienen una página indexable propia en `/empresas-en/{municipio}`, y su filtro redirige con 301 a ella. Almería capital se excluye porque reúne casi todo el directorio y competiría con `/empresas` y la portada.
+- Una ficha que estuvo publicada y pasa a borrador, archivada o rechazada redirige con 301 al directorio de su categoría principal.
+- Las empresas vinculadas al editor (`LEGAL_EDITOR_COMPANIES`) llevan un aviso de transparencia visible en cada ranking donde aparecen. Los rankings los firma `LEGAL_FOUNDER_NAME` cuando está definido.
